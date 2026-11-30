@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package calendar.v1;
+
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+// Typed under the package.
+message Event {
+  option (google.api.resource) = {
+    type: "calendar.v1/Event"
+    pattern: "events/{event}"
+  };
+
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
+
+// Typed under another host by mistake: its table lands in a second schema.
+message Calendar {
+  option (google.api.resource) = {
+    type: "calendar/Calendar"
+    pattern: "calendars/{calendar}"
+  };
+
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}

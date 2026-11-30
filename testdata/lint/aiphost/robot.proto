@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package fleet.robot.v1;
+
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+// A robot, typed under the API's DNS name as AIP-123 asks.
+message Robot {
+  option (google.api.resource) = {
+    type: "fleet.example.internal/Robot"
+    pattern: "robots/{robot}"
+  };
+
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
+
+// Serves robots; its default_host is the service name in the resource types.
+service RobotService {
+  option (google.api.default_host) = "fleet.example.internal:443";
+
+  // Reads one robot.
+  rpc GetRobot(GetRobotRequest) returns (Robot);
+}
+
+// The request for GetRobot.
+message GetRobotRequest {
+  string name = 1;
+}
