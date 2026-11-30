@@ -159,6 +159,14 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- **The lint rule accepts an AIP-123 service name as a resource type's host.**
+  It warned for every resource whose type host was not its proto package, so
+  `fleet.example.internal/Robot`, the form AIP-123 asks for, warned on every
+  run of every plugin. A host is now accepted when it is the package or any
+  `google.api.default_host` the request declares (port ignored). The split the
+  rule was written for is reported directly: a package whose resource types use
+  several hosts, which puts its tables in one schema per host.
+
 - **Two enums sharing a simple name in one schema stay two enums.** The IR
   looked enums up by simple name, so `Webhook.State` and `Delivery.State` in
   one package became one enum: the second column took the first's values, and

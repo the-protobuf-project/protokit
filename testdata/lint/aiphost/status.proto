@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package fleet.status.v1;
+
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+// A second package of the same API, typed under the same service name.
+message FleetStatus {
+  option (google.api.resource) = {
+    type: "fleet.example.internal/FleetStatus"
+    pattern: "fleetStatuses/{fleet_status}"
+  };
+
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
