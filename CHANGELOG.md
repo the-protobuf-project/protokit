@@ -7,6 +7,33 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **Release assets publish again** (#23). `release-module.yaml` ended in
+  `startup_failure` on every tag from v1.3.0 through v1.4.3, so none of them got
+  its supply-chain archive: the SLSA generator's `upload-assets` job declares
+  `contents: write`, and GitHub refuses a run whose caller grants less, even for
+  a job that would be skipped. The provenance job now grants it; the generator
+  still uploads nothing. The fix applies from the next tag.
+
+## [1.4.3] — 2026-11-30
+
+### Changed
+
+- Bumped `actions/setup-go` from 7.0.0 to 7.1.0 (#21).
+
+### Fixed
+
+- **The lint rule accepts an AIP-123 service name as a resource type's host.**
+  It warned for every resource whose type host was not its proto package, so
+  `fleet.example.internal/Robot`, the form AIP-123 asks for, warned on every
+  run of every plugin. A host is now accepted when it is the package or any
+  `google.api.default_host` the request declares (port ignored). The split the
+  rule was written for is reported directly: a package whose resource types use
+  several hosts, which puts its tables in one schema per host.
+
+## [1.4.2] — 2026-11-24
+
 ### Added
 
 - **`apispec`: a source-neutral API model.** Named types (objects, inputs,
@@ -17,6 +44,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   Document-level security is `Spec.DefaultSecurity`; `Spec.EffectiveSecurity`
   applies it to operations that do not declare their own. `Constraints.Merge`
   intersects two constraint sets keyword by keyword.
+
 - **`openapi`: a Swagger 2.0 / OpenAPI 3.0 / 3.1 frontend.** Self-contained
   (yaml.v3) loader with local/relative/URL `$ref`s and cycles; allOf merging,
   oneOf/anyOf unions and nullable wrappers, discriminators, const enums,
@@ -24,16 +52,51 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   2.0 body/formData parameters, webhooks and callbacks, tags and x-tagGroups.
   Inline schemas lift to deterministic names; dotted names (Kubernetes) use
   their last segment. Exercised on Stripe, GitHub, Kubernetes, Asana, Petstore.
+
 - **`graphql/spec`: GraphQL → apispec**, keeping interfaces, unions,
   deprecation, defaults, applied directives and custom scalars; engine
   plumbing is marked `Generated` through the new optional
   `dialect.TypeFilter`, and `dialect.Detect` picks Hasura only when the
   schema looks like one.
+
 - **`graphql/introspect`: fuller introspection.** The query now asks for
   deprecation and possible types; SDL parsing fills defaults, deprecation,
   union members/interface implementations, applied directives and
   `@specifiedBy`, and declares stubs for undeclared directives (federation's
   `@key`, Prisma's `@unique`) so real-world SDL loads. All additive.
+
+## [1.4.1] — 2026-11-19
+
+### Changed
+
+- Dependabot updates and CI/CD changes are routed to Infra & Devops through
+  `CODEOWNERS` (#17).
+
+- Bumped the GitHub Actions group (#16) and `google.golang.org/protobuf` from
+  1.36.11 to 1.36.12 (#18).
+
+### Fixed
+
+- **An unresolved reference is stated as a fact, not a TODO** (#19). A soft
+  FK's note lands in every generator's output (column comments, SQL
+  `COMMENT ON`), so it now reads `Unresolved reference to …` instead of
+  `TODO: unresolved reference to …`.
+
+## [1.3.8] — 2026-10-29
+
+### Changed
+
+- **A join table's target-side foreign key no longer cascades.** The rows of a
+  repeated `google.api.resource_reference` still go with their owner, but their
+  key to the target now takes a singular reference's default action (none, so
+  the database refuses to delete a target a row still names) instead of
+  `CASCADE`, which silently took the deleted target out of every owner's list.
+  An explicit `on_delete` on the field still sets both. Schemas change: the
+  constraint is rewritten without `ON DELETE CASCADE` (Prisma: `Restrict`).
+
+## [1.3.7] — 2026-10-29
+
+### Added
 
 - **`schema.Table.Join`: what a many-to-many join table stores.** A join table
   synthesized for a repeated `google.api.resource_reference` now records the
@@ -41,75 +104,57 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   target, the column holding its full name. A target persisting the repeated
   field reads its rows from here instead of re-deriving the join's naming, which
   before left the field written nowhere.
+
 - **`schema.EponymousTableResolver`: keep eponymous table names while deduping.**
   An optional interface on a `LayoutResolver`. With it, `DedupeSchemaTable`
   keeps `"venue"."venues"` as it is instead of renaming it `"resource"`, and
   still shortens prefixed tables. Opt-in: renaming an existing table is a
   migration that most tools (Prisma among them) write as a drop and a create.
 
-- **`buffers` package: a message-graph IR for serialization schema.** Descriptors
-  in, a target-agnostic graph of files, messages, fields, oneofs, enums and
-  services out, with every field pinned to a target slot that does not move
-  between runs.
+### Changed
 
-  It is a third frontend rather than a use of the existing two, because both fail
-  for a serialization target in ways that are not fixable by configuration. The
-  schema IR keeps only resources and what is reachable from them — so a plain
-  `Vector3` has no representation, while a `.fbs` that omits it does not compile —
-  and it folds the four 64-bit widths into one type, which silently reinterprets
-  every negative value in a format that distinguishes `Int64` from `UInt64`. The
-  service IR materializes nothing that no method mentions, and a `.proto` of pure
-  messages with no service at all is the common input here.
+- Bumped `github.com/vektah/gqlparser/v2` from 2.5.62 to 2.5.64 (#15).
 
-  Slot derivation (`ordinal.go`) and the ledger that records it (`lock.go`) are
-  the point of the package: proto field numbers are 1-based and sparse, Cap'n
-  Proto ordinals 0-based and contiguous, FlatBuffers ids consumed two at a time by
-  a union, and a mapping recomputed per run changes silently when a field is
-  deleted. A build that would assign a different slot than the ledger records
-  reports it instead of shipping it.
+## [1.3.6] — 2026-10-26
 
-- **`buffers.AnnotationReader`: the vocabulary seam for the new IR.** A generator's
-  own options reach the walk as plain neutral structs — descriptor in, struct out —
-  in the same shape `schema.StructureReader` uses, so protokit still imports no
-  annotation module. `buffers.Vocabulary` carries that vocabulary's option
-  spellings for diagnostic hints, so a message telling someone what to type names
-  their option rather than one protokit invented, and `buffers.NoAnnotations`
-  builds a complete schema from a `.proto` that declares no options at all.
+### Added
 
-  The nine neutral structs are pinned by `TestNeutralTypesStayPlain` alongside the
-  schema IR's, so a field typed as a plugin's option message fails CI rather than
-  compiling.
+- **`schema.DocumentResolver`: message fields stored as JSON.** An optional
+  interface on a `LayoutResolver`. A field of a message type it names becomes
+  one JSON column, marked `Column.Document`, instead of a table of its own with
+  a foreign key. Without it every relationalizable message is normalized, as
+  before.
 
-- **`service` package: a service-level IR.** Descriptors in, routes out.
-  It reads `google.api.http`, `resource`, `field_behavior`, `field_info` and
-  `method_signature`, classifies methods against the AIP standard methods
-  (131–136, 231–235), resolves path/body/query binding, and derives the status
-  set each binding can produce.
+### Fixed
 
-  `service/httprule` carries the path-template grammar, the opcode compiler and
-  the conflict analysis. **An ambiguous route table now fails the build**,
-  naming both bindings and an example path that matches each, rather than being
-  resolved by registration order at request time.
+- **Messages sharing a simple name in one schema stay two models.** A nested
+  `GuaranteePayment.Address` beside a top-level `Address` takes its enclosing
+  messages' names (`GuaranteePaymentAddress`), as enums already did; tables
+  that pluralize alike (`Tax`, `Taxes`) are named apart.
 
-- **`header.SetProject`** overrides the generated-file credit line
-  independently of the tool name.
+- **Identifiers fit Postgres's 63-byte limit.** A longer table, column or enum
+  type name (and enum label) is cut and suffixed with a hash of the whole
+  (`naming.FitIdentifier`), so two long names sharing a prefix no longer
+  become one.
 
-  `SetTool` derives the project URL by stripping `protoc-gen-` from the binary
-  name. That is right only when a repository is named after its generator:
-  `protoc-gen-http` lives in `grpc-gateway-rs`, so the derived link pointed at
-  `the-protobuf-project/http`, which does not exist. A generator whose binary
-  and repository names differ should call `SetProject` with a value it derives
-  from its own module path, so a repository rename cannot leave a dead link.
+## [1.3.5] — 2026-10-25
 
-- **GitHub artifact attestation on releases.** Every release now carries a
-  Sigstore bundle over the supply-chain archive, verifiable with
-  `gh attestation verify` and nothing else installed.
+### Fixed
 
-  It is deliberately redundant with the SLSA provenance: same claim, different
-  verifier. `slsa-verifier` is a separate binary a consumer must obtain and
-  trust before they can check anything, and the SLSA provenance remains the
-  stronger claim — Build L3 from an isolated builder, where the GitHub
-  attestation is a self-attestation at L2. Neither replaces the other.
+- **Two enums sharing a simple name in one schema stay two enums.** The IR
+  looked enums up by simple name, so `Webhook.State` and `Delivery.State` in
+  one package became one enum: the second column took the first's values, and
+  protoc-gen-store's GORM converters failed to compile against the second
+  proto type. Enums are now keyed by full proto name, as oneof discriminators
+  already were, and the colliding ones are named apart by their enclosing
+  messages (`WebhookState` / `webhook_state`); two top-level enums of
+  packages merged into one schema gain the package domain (`CartPhase`). An
+  enum whose simple name is unique in its schema keeps it, so existing output
+  is unchanged.
+
+## [1.3.4] — 2026-10-24
+
+### Added
 
 - **Foreign keys across databases: `Table.ExternalForeignKeys`.** A reference
   whose target is generated into another database of the same run (a generator
@@ -159,25 +204,6 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- **The lint rule accepts an AIP-123 service name as a resource type's host.**
-  It warned for every resource whose type host was not its proto package, so
-  `fleet.example.internal/Robot`, the form AIP-123 asks for, warned on every
-  run of every plugin. A host is now accepted when it is the package or any
-  `google.api.default_host` the request declares (port ignored). The split the
-  rule was written for is reported directly: a package whose resource types use
-  several hosts, which puts its tables in one schema per host.
-
-- **Two enums sharing a simple name in one schema stay two enums.** The IR
-  looked enums up by simple name, so `Webhook.State` and `Delivery.State` in
-  one package became one enum: the second column took the first's values, and
-  protoc-gen-store's GORM converters failed to compile against the second
-  proto type. Enums are now keyed by full proto name, as oneof discriminators
-  already were, and the colliding ones are named apart by their enclosing
-  messages (`WebhookState` / `webhook_state`); two top-level enums of
-  packages merged into one schema gain the package domain (`CartPhase`). An
-  enum whose simple name is unique in its schema keeps it, so existing output
-  is unchanged.
-
 - **A resource_reference resolves by resource type first.** Resolution by
   model name missed every target whose name was qualified on a collision
   (`Resource` → `ResourceResource`), leaving a soft FK to a table in the same
@@ -198,15 +224,107 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   (full names, AIP-122). A relation to a nested resource with no unique name
   column becomes a soft FK instead of a constraint on the wrong column.
 
+## [1.3.3] — 2026-10-23
+
+### Added
+
+- **`update_time` is indexed.** Reading what changed since a moment (a sync,
+  a change feed, a List ordered by `update_time`) no longer scans the table.
+
+### Fixed
+
+- **Duplicate indexes are dropped.** An index with the same columns, in the
+  same order and of the same uniqueness as another on its table is removed; a
+  named one is kept over an unnamed one.
+
+## [1.3.2] — 2026-10-21
+
+### Added
+
+- **A paging index for every nested resource.** A `(parent, primary key)`
+  index replaces the synthesized single-column index on the parent, so an AIP
+  List page is read already ordered and stops after the page size, instead of
+  sorting all of a parent's children for every page. A declared index starting
+  with those columns is left as it is.
+
 ### Changed
 
-- **A join table's target-side foreign key no longer cascades.** The rows of a
-  repeated `google.api.resource_reference` still go with their owner, but their
-  key to the target now takes a singular reference's default action (none, so
-  the database refuses to delete a target a row still names) instead of
-  `CASCADE`, which silently took the deleted target out of every owner's list.
-  An explicit `on_delete` on the field still sets both. Schemas change: the
-  constraint is rewritten without `ON DELETE CASCADE` (Prisma: `Restrict`).
+- Bumped `github.com/vektah/gqlparser/v2` from 2.5.36 to 2.5.62 (#10, #11, #12,
+  #13) and the GitHub Actions group (#9, #14).
+
+## [1.3.1] — 2026-08-27
+
+### Added
+
+- **`buffers` package: a message-graph IR for serialization schema.** Descriptors
+  in, a target-agnostic graph of files, messages, fields, oneofs, enums and
+  services out, with every field pinned to a target slot that does not move
+  between runs.
+
+  It is a third frontend rather than a use of the existing two, because both fail
+  for a serialization target in ways that are not fixable by configuration. The
+  schema IR keeps only resources and what is reachable from them — so a plain
+  `Vector3` has no representation, while a `.fbs` that omits it does not compile —
+  and it folds the four 64-bit widths into one type, which silently reinterprets
+  every negative value in a format that distinguishes `Int64` from `UInt64`. The
+  service IR materializes nothing that no method mentions, and a `.proto` of pure
+  messages with no service at all is the common input here.
+
+  Slot derivation (`ordinal.go`) and the ledger that records it (`lock.go`) are
+  the point of the package: proto field numbers are 1-based and sparse, Cap'n
+  Proto ordinals 0-based and contiguous, FlatBuffers ids consumed two at a time by
+  a union, and a mapping recomputed per run changes silently when a field is
+  deleted. A build that would assign a different slot than the ledger records
+  reports it instead of shipping it.
+
+- **`buffers.AnnotationReader`: the vocabulary seam for the new IR.** A generator's
+  own options reach the walk as plain neutral structs — descriptor in, struct out —
+  in the same shape `schema.StructureReader` uses, so protokit still imports no
+  annotation module. `buffers.Vocabulary` carries that vocabulary's option
+  spellings for diagnostic hints, so a message telling someone what to type names
+  their option rather than one protokit invented, and `buffers.NoAnnotations`
+  builds a complete schema from a `.proto` that declares no options at all.
+
+  The nine neutral structs are pinned by `TestNeutralTypesStayPlain` alongside the
+  schema IR's, so a field typed as a plugin's option message fails CI rather than
+  compiling.
+
+## [1.3.0] — 2026-08-25
+
+### Added
+
+- **`service` package: a service-level IR.** Descriptors in, routes out.
+  It reads `google.api.http`, `resource`, `field_behavior`, `field_info` and
+  `method_signature`, classifies methods against the AIP standard methods
+  (131–136, 231–235), resolves path/body/query binding, and derives the status
+  set each binding can produce.
+
+  `service/httprule` carries the path-template grammar, the opcode compiler and
+  the conflict analysis. **An ambiguous route table now fails the build**,
+  naming both bindings and an example path that matches each, rather than being
+  resolved by registration order at request time.
+
+- **`header.SetProject`** overrides the generated-file credit line
+  independently of the tool name.
+
+  `SetTool` derives the project URL by stripping `protoc-gen-` from the binary
+  name. That is right only when a repository is named after its generator:
+  `protoc-gen-http` lives in `grpc-gateway-rs`, so the derived link pointed at
+  `the-protobuf-project/http`, which does not exist. A generator whose binary
+  and repository names differ should call `SetProject` with a value it derives
+  from its own module path, so a repository rename cannot leave a dead link.
+
+- **GitHub artifact attestation on releases.** Every release now carries a
+  Sigstore bundle over the supply-chain archive, verifiable with
+  `gh attestation verify` and nothing else installed.
+
+  It is deliberately redundant with the SLSA provenance: same claim, different
+  verifier. `slsa-verifier` is a separate binary a consumer must obtain and
+  trust before they can check anything, and the SLSA provenance remains the
+  stronger claim — Build L3 from an isolated builder, where the GitHub
+  attestation is a self-attestation at L2. Neither replaces the other.
+
+### Changed
 
 - **Release assets are one archive, not four loose files.** A release now
   carries `protokit-<version>-supply-chain.zip` — the SBOM, its cosign
@@ -226,6 +344,42 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `*-supply-chain.zip` and `*.sigstore.json` instead of the four assets, run
   `gh attestation verify` on the archive, then `unzip` before the existing
   cosign and slsa-verifier steps. See `docs/RELEASE.md`.
+
+## [1.2.2] — 2026-08-19
+
+### Added
+
+- **Release module workflow and `docs/RELEASE.md`** (#6). Every `v*` tag
+  publishes a CycloneDX SBOM, a keyless cosign signature over it and SLSA Build
+  L3 provenance; `docs/RELEASE.md` is the third-party verification procedure.
+
+## [1.2.1] — 2026-08-12
+
+### Added
+
+- **SPI freeze and import-boundary gate** (#4). `spi_test.go` pins every
+  signature of the Go SPI at compile time, `TestNoPluginProtoImports` fails the
+  build when protokit imports an annotation module, and
+  `TestNeutralTypesStayPlain` keeps proto messages out of the neutral types.
+  [docs/ownership.md](docs/ownership.md) records where vocabulary lives.
+
+### Changed
+
+- **Structure precedence.** With no vocabulary of its own to read first, protokit
+  resolves structure from the registered `StructureReader`s in sorted `Key` order
+  (first non-empty answer wins), then the `LayoutResolver`, then its own defaults.
+  Where two readers set the same option, the first wins and the second is reported
+  as a `lint` diagnostic naming both — previously this diagnostic named
+  `protokit.v1` as the fixed winner.
+
+- **Deprecation diagnostics no longer name a replacement vocabulary.** protokit
+  owns no annotation module and so knows of none; a `DeprecatedStructure` reader
+  supplies that half through `StructureDeprecation()`, which is rendered after an
+  em dash as before.
+
+- **`TestNoPluginProtoImports` has no exemptions.** `allowedExact` is removed, and
+  `protokit.v1`'s former stub path is pinned in `TestBoundaryPatterns` as a
+  *violation* — re-adding the module by re-adding the exemption now fails.
 
 ### Removed
 
@@ -258,24 +412,6 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   module in this repository there is nothing to publish, which also retires the
   `BUF_TOKEN` requirement for protokit.
 
-### Changed
-
-- **Structure precedence.** With no vocabulary of its own to read first, protokit
-  resolves structure from the registered `StructureReader`s in sorted `Key` order
-  (first non-empty answer wins), then the `LayoutResolver`, then its own defaults.
-  Where two readers set the same option, the first wins and the second is reported
-  as a `lint` diagnostic naming both — previously this diagnostic named
-  `protokit.v1` as the fixed winner.
-
-- **Deprecation diagnostics no longer name a replacement vocabulary.** protokit
-  owns no annotation module and so knows of none; a `DeprecatedStructure` reader
-  supplies that half through `StructureDeprecation()`, which is rendered after an
-  em dash as before.
-
-- **`TestNoPluginProtoImports` has no exemptions.** `allowedExact` is removed, and
-  `protokit.v1`'s former stub path is pinned in `TestBoundaryPatterns` as a
-  *violation* — re-adding the module by re-adding the exemption now fails.
-
 The Go SPI is unchanged: every signature pinned by `spi_test.go` in 1.3.0 still
 holds. What changed is which annotations protokit reads, which is a behavioral
 break for any proto carrying `(protokit.v1.*)` options.
@@ -298,8 +434,21 @@ break for any proto carrying `(protokit.v1.*)` options.
 
 - Initial release.
 
-[Unreleased]: https://github.com/the-protobuf-project/protokit/compare/v1.3.0...HEAD
-[1.3.0]: https://github.com/the-protobuf-project/protokit/compare/v1.2.0...v1.3.0
+[Unreleased]: https://github.com/the-protobuf-project/protokit/compare/v1.4.3...HEAD
+[1.4.3]: https://github.com/the-protobuf-project/protokit/compare/v1.4.2...v1.4.3
+[1.4.2]: https://github.com/the-protobuf-project/protokit/compare/v1.4.1...v1.4.2
+[1.4.1]: https://github.com/the-protobuf-project/protokit/compare/v1.3.8...v1.4.1
+[1.3.8]: https://github.com/the-protobuf-project/protokit/compare/v1.3.7...v1.3.8
+[1.3.7]: https://github.com/the-protobuf-project/protokit/compare/v1.3.6...v1.3.7
+[1.3.6]: https://github.com/the-protobuf-project/protokit/compare/v1.3.5...v1.3.6
+[1.3.5]: https://github.com/the-protobuf-project/protokit/compare/v1.3.4...v1.3.5
+[1.3.4]: https://github.com/the-protobuf-project/protokit/compare/v1.3.3...v1.3.4
+[1.3.3]: https://github.com/the-protobuf-project/protokit/compare/v1.3.2...v1.3.3
+[1.3.2]: https://github.com/the-protobuf-project/protokit/compare/v1.3.1...v1.3.2
+[1.3.1]: https://github.com/the-protobuf-project/protokit/compare/v1.3.0...v1.3.1
+[1.3.0]: https://github.com/the-protobuf-project/protokit/compare/v1.2.2...v1.3.0
+[1.2.2]: https://github.com/the-protobuf-project/protokit/compare/v1.2.1...v1.2.2
+[1.2.1]: https://github.com/the-protobuf-project/protokit/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/the-protobuf-project/protokit/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/the-protobuf-project/protokit/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/the-protobuf-project/protokit/releases/tag/v1.0.0
