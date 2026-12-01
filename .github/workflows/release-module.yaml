@@ -409,10 +409,13 @@ jobs:
     # tag stays a workflow artifact and reaches no release.
     permissions:
       id-token: write # Fulcio: sign the provenance, and detect this workflow's own ref
-      # Read, not write: the generator's own upload job is gated on
-      # `upload-assets` and never runs, so nothing here touches the release.
-      # `bundle` is the single writer.
-      contents: read
+      # Write, although nothing here writes: the generator's upload-assets
+      # job declares contents: write, and GitHub checks every called job's
+      # permissions against the caller's before the run starts, even a job
+      # its condition will skip. With read, every tag from v1.3.8 to v1.4.3
+      # ended in startup_failure. upload-assets is false, so that job still
+      # never runs; `bundle` stays the single writer to the release.
+      contents: write
       actions: read # read this run's metadata to build the attestation
     # Referenced BY TAG, not by commit SHA. This is the one deliberate exception
     # to this file's pin-everything-to-a-SHA rule, and it is required rather
