@@ -27,12 +27,16 @@ updates:
       prefix: "deps"
     groups:
       # Everything except the protobuf runtime bundles into one PR — these are
-      # leaf dependencies whose bumps are independently boring.
-      go-dependencies:
+      # leaf dependencies whose bumps are independently boring. Majors are left
+      # out of the group and arrive as individual PRs.
+      go-minor-and-patch:
         patterns:
           - "*"
         exclude-patterns:
           - "google.golang.org/protobuf"
+        update-types:
+          - "minor"
+          - "patch"
     ignore:
       # google.golang.org/protobuf is deliberately *not* auto-bumped.
       #
@@ -57,6 +61,9 @@ updates:
     commit-message:
       prefix: "ci"
     groups:
-      actions:
+      actions-minor-and-patch:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
