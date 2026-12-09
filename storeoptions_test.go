@@ -58,6 +58,14 @@ func (storeOptionsReader) ReadColumn(d protoreflect.FieldDescriptor) schema.Colu
 		return schema.ColumnStructure{NoConstraint: true}
 	case "isbn_code":
 		return schema.ColumnStructure{Column: "isbn"}
+	case "authors":
+		return schema.ColumnStructure{NoConstraint: true}
+	}
+	switch d.FullName() {
+	case "storeoptions.v1.Rack.create_time":
+		return schema.ColumnStructure{Nullable: schema.NullNullable}
+	case "storeoptions.v1.Rack.delete_time":
+		return schema.ColumnStructure{Nullable: schema.NullNotNull}
 	}
 	return schema.ColumnStructure{}
 }
@@ -205,6 +213,31 @@ func TestStoreOptions(t *testing.T) {
 			if idx.Name == "idx_books_rack_id_id" && !idx.AutoNamed {
 				t.Errorf("a generated name is not marked AutoNamed")
 			}
+		}
+	})
+
+	t.Run("explicit nullability wins over the AIP system-field convention", func(t *testing.T) {
+		rack := tables["Rack"]
+		if c := col(t, rack, "create_time"); c.NotNull {
+			t.Errorf("create_time is NOT NULL despite NullNullable")
+		}
+		if c := col(t, rack, "delete_time"); !c.NotNull {
+			t.Errorf("delete_time is nullable despite NullNotNull")
+		}
+	})
+
+	t.Run("a repeated reference with no constraint gets no join table", func(t *testing.T) {
+		rack := tables["Rack"]
+		if c := col(t, rack, "authors"); c == nil || !c.List {
+			t.Fatalf("authors is not a list column: %+v", c)
+		}
+		for name := range tables {
+			if strings.Contains(name, "Author") && name != "Author" {
+				t.Errorf("join table %s was synthesized", name)
+			}
+		}
+		if len(rack.SoftReferences) != 1 || rack.SoftReferences[0].Column != "authors" {
+			t.Errorf("SoftReferences = %+v", rack.SoftReferences)
 		}
 	})
 

@@ -27,6 +27,7 @@ func (ctx *buildCtx) buildTable(db *schema.Database, s *schema.Schema, msg *prot
 
 	ctx.populateColumns(db, s, t, msg)
 	applyAIPSystemFields(t)
+	ctx.reapplyNullability(t)
 	if res := resourceOf(msg); res != nil {
 		ctx.materializeParents(t, res)
 	}
@@ -95,7 +96,7 @@ func (ctx *buildCtx) populateColumns(db *schema.Database, s *schema.Schema, t *s
 		// A repeated resource_reference is a many-to-many relation: a scalar FK
 		// can't hold many parents. Defer it to normalizeM2M, which synthesizes a
 		// join table (or falls back to an array column). No scalar column here.
-		if ref := resourceRef(f); ref != nil && f.Desc.IsList() && !cs.Skip {
+		if ref := resourceRef(f); ref != nil && f.Desc.IsList() && !cs.Skip && !cs.NoConstraint {
 			ctx.m2m = append(ctx.m2m, &m2mReq{
 				db: db, schemaName: s.Name, parent: t, field: f,
 				targetModel: modelNameFromType(ref.GetType()),
@@ -160,4 +161,22 @@ func declaredIndexColumn(t *schema.Table, name string) string {
 		}
 	}
 	return name
+}
+
+// reapplyNullability applies each column's explicit Nullable again after
+// applyAIPSystemFields, which gives create_time, update_time and delete_time
+// their conventional NULL / NOT NULL: a reader's explicit choice wins over
+// the convention, as it wins over field_behavior. A primary key stays NOT NULL.
+func (ctx *buildCtx) reapplyNullability(t *schema.Table) {
+	for _, c := range t.Columns {
+		if c.Source == nil || c.PrimaryKey {
+			continue
+		}
+		switch ctx.columnOf(c.Source).Nullable {
+		case schema.NullNotNull:
+			c.NotNull, c.Optional = true, false
+		case schema.NullNullable:
+			c.NotNull, c.Optional = false, true
+		}
+	}
 }

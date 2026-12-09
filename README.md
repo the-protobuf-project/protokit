@@ -183,8 +183,8 @@ A `StructureReader` can also decide, per node:
 | `EnumStructureReader` (optional) | An enum stored as text (`Enum.Text`), each value keeping its stored string in `EnumValue.MapName`. |
 | `OneofStructureReader` (optional) | A oneof stored as its member columns only, with no `<oneof>_case` column. |
 
-Each is off by default, so a reader that sets none builds exactly what it built
-before.
+Each is off by default: a reader that sets none builds what it built before,
+except that a self-relation is now named (see the 1.4.6 changelog).
 
 > **Migrating from `schema.Backend`?** It still works — protokit adapts it
 > internally — and `Run`/`BuildIR` keep their signatures. Both are deprecated;

@@ -13,7 +13,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - **Structure a model with a fixed database needs.** A `StructureReader` can
   now describe an existing schema in AIP terms without changing it. Each is
-  opt-in; unset, the build is unchanged.
+  opt-in; unset, none of them changes the build.
   - `ColumnStructure.Nullable` (`NullNotNull`, `NullNullable`) decides NULL
     apart from `field_behavior`, so a server-set field is NOT NULL without
     being REQUIRED (AIP-203).

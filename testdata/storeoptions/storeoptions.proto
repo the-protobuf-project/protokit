@@ -87,6 +87,29 @@ message Book {
   }
 }
 
+// Rack exercises explicit nullability on the AIP system fields and a
+// repeated reference with no foreign key.
+message Rack {
+  option (google.api.resource) = {
+    type: "storeoptions.v1/Rack"
+    pattern: "racks/{rack}"
+    singular: "rack"
+    plural: "racks"
+  };
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Nullable despite the create_time convention.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // NOT NULL despite the delete_time convention.
+  google.protobuf.Timestamp delete_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Authors, with no join table.
+  repeated string authors = 4 [(google.api.resource_reference) = {type: "storeoptions.v1/Author"}];
+}
+
 // Note has no paging index.
 message Note {
   option (google.api.resource) = {
