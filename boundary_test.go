@@ -273,6 +273,9 @@ func TestNeutralTypesStayPlain(t *testing.T) {
 		reflect.TypeFor[schema.Datasource](),
 		reflect.TypeFor[schema.TableStructure](),
 		reflect.TypeFor[schema.ColumnStructure](),
+		reflect.TypeFor[schema.EnumStructure](),
+		reflect.TypeFor[schema.EnumValueStructure](),
+		reflect.TypeFor[schema.OneofStructure](),
 
 		// The buffers IR's seam, pinned for the same reason. Its reader hands the
 		// walk a struct per node instead of the plugin's option message, and a

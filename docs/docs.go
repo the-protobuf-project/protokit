@@ -214,6 +214,13 @@ func WriteModelDetail(b *strings.Builder, tables []*schema.Table, enums []*schem
 			vals := make([]string, len(e.Values))
 			for i, v := range e.Values {
 				vals[i] = v.Name
+				if e.Text {
+					vals[i] = "`" + v.MapName + "`"
+				}
+			}
+			if e.Text {
+				fmt.Fprintf(b, "- `%s` (stored as text): %s\n", n.Enum(e), strings.Join(vals, ", "))
+				continue
 			}
 			fmt.Fprintf(b, "- `%s`: %s\n", n.Enum(e), strings.Join(vals, ", "))
 		}
@@ -222,7 +229,8 @@ func WriteModelDetail(b *strings.Builder, tables []*schema.Table, enums []*schem
 }
 
 func columnType(c *schema.Column, n Naming, typeOf func(*schema.Column) string) string {
-	if c.Enum != nil {
+	// A text-stored enum is its storage type; the enum list names its values.
+	if c.Enum != nil && (!c.Enum.Text || typeOf == nil) {
 		return n.Enum(c.Enum)
 	}
 	if typeOf == nil {

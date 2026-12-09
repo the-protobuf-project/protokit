@@ -172,6 +172,20 @@ deprecated one being migrated off, or the referential actions no vocabulary
 expresses) and `Enricher` (constraints the index pass reads). Each doc comment
 explains why it is unavoidable.
 
+A `StructureReader` can also decide, per node:
+
+| Structure | What it does |
+| --- | --- |
+| `ColumnStructure.Nullable` | NOT NULL (`NullNotNull`) or nullable (`NullNullable`) apart from `field_behavior`, so an OUTPUT_ONLY field can be NOT NULL without REQUIRED (AIP-203). |
+| `ColumnStructure.Parent` | The pattern variable whose id an existing column stores (`role_id` for `{custom_role}`): no `<variable>_id` column is added, and `Table.ParentColumns` names it. |
+| `ColumnStructure.NoConstraint` | A `resource_reference` that is no foreign key: a plain column, recorded in `Table.SoftReferences`. |
+| `TableStructure.SkipPagingIndex` | No `(parent, primary key)` paging index for a nested resource. |
+| `EnumStructureReader` (optional) | An enum stored as text (`Enum.Text`), each value keeping its stored string in `EnumValue.MapName`. |
+| `OneofStructureReader` (optional) | A oneof stored as its member columns only, with no `<oneof>_case` column. |
+
+Each is off by default, so a reader that sets none builds exactly what it built
+before.
+
 > **Migrating from `schema.Backend`?** It still works — protokit adapts it
 > internally — and `Run`/`BuildIR` keep their signatures. Both are deprecated;
 > see [`schema/backend.go`](schema/backend.go) for the mapping.

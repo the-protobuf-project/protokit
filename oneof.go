@@ -23,6 +23,12 @@ func (ctx *buildCtx) addOneofDiscriminators(s *schema.Schema, t *schema.Table, m
 		if o.Desc.IsSynthetic() {
 			continue
 		}
+		// A reader may keep the members as their own columns and nothing
+		// else, for a oneof whose table has no discriminator (AIP-214's
+		// expire_time / ttl).
+		if ctx.oneofStructureOf(o.Desc).NoDiscriminator {
+			continue
+		}
 		name := string(o.Desc.Name())
 		t.Columns = append(t.Columns, &schema.Column{
 			Name:     name + "_case",

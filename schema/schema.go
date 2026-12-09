@@ -145,6 +145,11 @@ type Enum struct {
 	// Comment is the proto enum's leading comment, normalized for embedding.
 	Comment string
 
+	// Text is true when the enum is stored as plain text rather than a
+	// database enum type (EnumStructure.Text): a target declares no enum type
+	// and no CHECK for it, and the column holds each value's MapName.
+	Text bool
+
 	// SourceFile is the proto file base name the enum was declared in.
 	SourceFile string
 
@@ -169,6 +174,9 @@ type EnumValue struct {
 	// Equals Name except when Name was sanitized to a valid identifier (a
 	// digit-leading value: Name "_9S", MapName "9S").
 	MapName string
+
+	// Number is the proto value's number.
+	Number int32
 
 	// Comment is the proto value's leading comment, normalized for embedding.
 	Comment string

@@ -49,6 +49,17 @@ func (ctx *buildCtx) buildColumn(s *schema.Schema, f *protogen.Field) *schema.Co
 			col.PrimaryKey, col.NotNull = true, true
 		}
 	}
+	// A reader may decide NULL / NOT NULL apart from field_behavior, so a
+	// server-set field (OUTPUT_ONLY create_time, a column with a server
+	// default) is NOT NULL without being REQUIRED. A primary key stays NOT NULL.
+	switch cs.Nullable {
+	case schema.NullNotNull:
+		col.NotNull = true
+	case schema.NullNullable:
+		if !col.PrimaryKey {
+			col.NotNull = false
+		}
+	}
 	col.Optional = !col.NotNull
 	// With the UNSPECIFIED sentinel dropped, a required enum column has no implicit
 	// "unset" value, so default it to the first declared variant — mirroring the
@@ -56,6 +67,10 @@ func (ctx *buildCtx) buildColumn(s *schema.Schema, f *protogen.Field) *schema.Co
 	// the generator's column option (applied in Backend.Enrich) always wins.
 	if col.Enum != nil && col.NotNull && col.Default == "" && len(col.Enum.Values) > 0 {
 		col.Default = col.Enum.Values[0].Name
+		// A text-stored enum's default is the stored string, not an identifier.
+		if col.Enum.Text {
+			col.Default = col.Enum.Values[0].MapName
+		}
 	}
 	return col
 }
@@ -83,6 +98,7 @@ func (ctx *buildCtx) enumOf(s *schema.Schema, e *protogen.Enum) *schema.Enum {
 		SourceFile:   sourceFileBase(e.Desc.ParentFile().Path()),
 		SourceProto:  e.Desc.ParentFile().Path(),
 		SourceDir:    protoDirNoVersion(e.Desc.ParentFile().Path()),
+		Text:         ctx.enumStructureOf(e.Desc).Text,
 	}
 	for _, v := range e.Values {
 		full := string(v.Desc.Name())
@@ -107,9 +123,17 @@ func (ctx *buildCtx) enumOf(s *schema.Schema, e *protogen.Enum) *schema.Enum {
 		if !startsWithLetter(valName) {
 			valName = "V" + valName // rare: a proto value that itself isn't letter-leading
 		}
+		// A text-stored enum keeps each value's stored string ("published")
+		// when its reader names one.
+		if en.Text {
+			if s := ctx.enumValueStructureOf(v.Desc).Stored; s != "" {
+				mapName = s
+			}
+		}
 		en.Values = append(en.Values, &schema.EnumValue{
 			Name:    valName,
 			MapName: mapName,
+			Number:  int32(v.Desc.Number()),
 			Comment: cleanComment(v.Comments.Leading),
 		})
 	}

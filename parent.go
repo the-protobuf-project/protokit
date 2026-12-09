@@ -22,7 +22,12 @@ import (
 // is "<var>_id" referencing model PascalGo(var) ("User"). A pair whose column
 // already exists (an explicit field or resource_reference covers that parent) is
 // left untouched.
-func materializeParents(t *schema.Table, res *annotations.ResourceDescriptor) {
+//
+// A StructureReader may name an existing column as a parent's
+// (ColumnStructure.Parent), for a column not called "<var>_id": that column is
+// the parent column, and nothing is added for it. It keeps whatever foreign key
+// its own resource_reference gives it.
+func (ctx *buildCtx) materializeParents(t *schema.Table, res *annotations.ResourceDescriptor) {
 	patterns := res.GetPattern()
 	if len(patterns) == 0 {
 		return
@@ -37,7 +42,12 @@ func materializeParents(t *schema.Table, res *annotations.ResourceDescriptor) {
 		// nested resource stays recognizable downstream (an M2M join to it captures
 		// the full hierarchical key, not just the leaf id).
 		t.Parents = append(t.Parents, variable)
+		if mapped := ctx.parentColumn(t, variable); mapped != "" {
+			t.ParentColumns = append(t.ParentColumns, mapped)
+			continue
+		}
 		col := variable + "_id"
+		t.ParentColumns = append(t.ParentColumns, col)
 		if hasColumn(t, col) {
 			continue
 		}
@@ -56,4 +66,15 @@ func materializeParents(t *schema.Table, res *annotations.ResourceDescriptor) {
 			OnDelete:          "CASCADE", // an owned child cascades from its parent
 		})
 	}
+}
+
+// parentColumn is the column of t a StructureReader named as the parent
+// variable's (ColumnStructure.Parent), or "".
+func (ctx *buildCtx) parentColumn(t *schema.Table, variable string) string {
+	for _, c := range t.Columns {
+		if c.Source != nil && ctx.columnOf(c.Source).Parent == variable {
+			return c.Name
+		}
+	}
+	return ""
 }
