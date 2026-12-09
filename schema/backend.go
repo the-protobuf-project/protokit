@@ -37,6 +37,10 @@ const (
 	IDULID
 	// IDUUID synthesizes a UUID surrogate id as the primary key.
 	IDUUID
+	// IDNone synthesizes no surrogate, whatever the datasource: the AIP
+	// identifier stays the primary key, for a resource only ever addressed by
+	// its resource name.
+	IDNone
 )
 
 // Datasource is the file-level grouping/identity a Backend reads from its own

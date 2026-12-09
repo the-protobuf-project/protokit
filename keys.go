@@ -6,6 +6,8 @@ package protokit
 // table.go so each file stays small and single-purpose.
 
 import (
+	"google.golang.org/protobuf/reflect/protoreflect"
+
 	"github.com/the-protobuf-project/protokit/schema"
 	"github.com/the-protobuf-project/protokit/types"
 )
@@ -48,7 +50,8 @@ func applyAIPSystemFields(t *schema.Table) {
 // name becomes a UNIQUE lookup key, a generated id is the storage PK — the
 // production pattern), while an EVM datasource keeps the AIP IDENTIFIER as the
 // key, so the contract and the evm driver address a record by its resource name
-// with no surrogate to reconcile.
+// with no surrogate to reconcile. IDNone keeps the IDENTIFIER as the key on
+// any datasource.
 func idStrategyOf(id schema.IDStrategy, provider types.Provider) schema.IDStrategy {
 	if id != schema.IDUnspecified {
 		return id
@@ -59,12 +62,28 @@ func idStrategyOf(id schema.IDStrategy, provider types.Provider) schema.IDStrate
 	return schema.IDULID
 }
 
+// layoutIDStrategy is a resource's strategy once the layout's key policy
+// (schema.IDStrategyResolver) has had its say: the readers' id when they named
+// one, else the layout's. Only resource tables consult the layout; a value
+// object keeps the key its own mapping gives it, as one with no identifier
+// needs a synthesized key whatever the policy.
+func (ctx *buildCtx) layoutIDStrategy(d protoreflect.MessageDescriptor, id schema.IDStrategy) schema.IDStrategy {
+	if id != schema.IDUnspecified {
+		return id
+	}
+	if ir, ok := ctx.layout.(schema.IDStrategyResolver); ok {
+		return ir.IDStrategy(string(d.FullName()))
+	}
+	return id
+}
+
 // applyIDStrategy synthesizes a generated `id` PK column and demotes any
 // IDENTIFIER-derived primary key to a UNIQUE constraint. If the message already
 // declares an `id` column, that one is promoted to the PK instead of
 // synthesizing a duplicate (server-assigned ids carry no client-side default).
+// IDUnspecified and IDNone leave the table as mapped.
 func applyIDStrategy(t *schema.Table, st schema.IDStrategy) {
-	if st == schema.IDUnspecified {
+	if st == schema.IDUnspecified || st == schema.IDNone {
 		return
 	}
 	for _, c := range t.Columns {

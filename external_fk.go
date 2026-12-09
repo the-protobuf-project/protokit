@@ -269,11 +269,7 @@ func colocated(a, b *schema.Database) bool {
 	if a.Provider != b.Provider || a.URL != b.URL {
 		return false
 	}
-	switch types.Provider(a.Provider) {
-	case types.MongoDB, types.EVM:
-		return false
-	}
-	return true
+	return types.Provider(a.Provider).Relational()
 }
 
 // externalFK marks fk's column as the referencing side of a constraint-only

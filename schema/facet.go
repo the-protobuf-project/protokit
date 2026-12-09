@@ -258,6 +258,22 @@ type DocumentResolver interface {
 	Document(fullName string) bool
 }
 
+// IDStrategyResolver is implemented by a LayoutResolver whose policy names
+// the surrogate-key strategy of some resources -- for example, resources keyed
+// by their resource name alone (IDNone), which a deployment decides rather
+// than the proto. It applies to a resource table where every StructureReader
+// left the message's strategy IDUnspecified, so an annotation still wins over
+// the config, which wins over the datasource's default. A value object is not
+// asked: it keeps the key its own mapping gives it.
+//
+// Optional: a LayoutResolver that does not implement it leaves every
+// unannotated message to the datasource's default, as before.
+type IDStrategyResolver interface {
+	// IDStrategy returns the strategy for the message fullName, or
+	// IDUnspecified for no opinion.
+	IDStrategy(fullName string) IDStrategy
+}
+
 // IR is the complete output of a build: the neutral schema tree, plus the facet
 // side-tables each registered reader contributed.
 //
