@@ -30,13 +30,13 @@ func (keysReader) ReadTable(d protoreflect.MessageDescriptor) schema.TableStruct
 	return schema.TableStructure{}
 }
 
-// nameKeyed keys Snapshot and Draft by name.
+// nameKeyed keys Snapshot, Draft and Payload by name.
 type nameKeyed struct{}
 
 func (nameKeyed) ResolveDatasource(string) (string, string, bool, bool) { return "", "", false, false }
 func (nameKeyed) DedupeSchemaTable() bool                               { return false }
 func (nameKeyed) IDStrategy(fullName string) schema.IDStrategy {
-	if strings.HasSuffix(fullName, ".Snapshot") || strings.HasSuffix(fullName, ".Draft") {
+	if strings.HasSuffix(fullName, ".Snapshot") || strings.HasSuffix(fullName, ".Draft") || strings.HasSuffix(fullName, ".Payload") {
 		return schema.IDNone
 	}
 	return schema.IDUnspecified
@@ -64,6 +64,7 @@ func TestLayoutIDStrategy(t *testing.T) {
 		"keys.v1.Snapshot": "name", // the layout's IDNone
 		"keys.v1.Note":     "id",   // the datasource's default ULID
 		"keys.v1.Draft":    "id",   // the reader's UUID wins over the layout
+		"keys.v1.Payload":  "id",   // a value object does not consult the layout
 	} {
 		if pk[msg] != want {
 			t.Errorf("%s: primary key %q, want %q", msg, pk[msg], want)

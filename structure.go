@@ -140,10 +140,6 @@ func (ctx *buildCtx) tableOf(d protoreflect.MessageDescriptor) schema.TableStruc
 			ts.Indexes, ownIndexes = r.Indexes, sr.key
 		}
 	}
-	// The layout's key policy, for a message no reader named a strategy for.
-	if ir, ok := ctx.layout.(schema.IDStrategyResolver); ok && ts.ID == schema.IDUnspecified {
-		ts.ID = ir.IDStrategy(string(d.FullName()))
-	}
 
 	if ctx.tblCache == nil {
 		ctx.tblCache = map[schema.NodeID]schema.TableStructure{}

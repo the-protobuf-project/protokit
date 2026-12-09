@@ -14,6 +14,13 @@ message Snapshot {
 
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
   bytes body = 2;
+  Payload payload = 3;
+}
+
+// Payload is a value object: the layout's policy names it too, but only
+// resources consult the layout, so it keeps the key its mapping gives it.
+message Payload {
+  string text = 1;
 }
 
 // Note takes the datasource's default key.

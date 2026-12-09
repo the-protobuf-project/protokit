@@ -32,7 +32,7 @@ func (ctx *buildCtx) buildTable(db *schema.Database, s *schema.Schema, msg *prot
 	}
 
 	ts := ctx.tableOf(msg.Desc)
-	applyIDStrategy(t, idStrategyOf(ts.ID, types.Provider(db.Provider)))
+	applyIDStrategy(t, idStrategyOf(ctx.layoutIDStrategy(msg.Desc, ts.ID), types.Provider(db.Provider)))
 	applyTimestamps(t, ts.Timestamps)
 	appendDeclaredIndexes(t, ts.Indexes)
 	return t

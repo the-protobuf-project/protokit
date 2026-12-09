@@ -6,6 +6,8 @@ package protokit
 // table.go so each file stays small and single-purpose.
 
 import (
+	"google.golang.org/protobuf/reflect/protoreflect"
+
 	"github.com/the-protobuf-project/protokit/schema"
 	"github.com/the-protobuf-project/protokit/types"
 )
@@ -58,6 +60,21 @@ func idStrategyOf(id schema.IDStrategy, provider types.Provider) schema.IDStrate
 		return schema.IDUnspecified
 	}
 	return schema.IDULID
+}
+
+// layoutIDStrategy is a resource's strategy once the layout's key policy
+// (schema.IDStrategyResolver) has had its say: the readers' id when they named
+// one, else the layout's. Only resource tables consult the layout; a value
+// object keeps the key its own mapping gives it, as one with no identifier
+// needs a synthesized key whatever the policy.
+func (ctx *buildCtx) layoutIDStrategy(d protoreflect.MessageDescriptor, id schema.IDStrategy) schema.IDStrategy {
+	if id != schema.IDUnspecified {
+		return id
+	}
+	if ir, ok := ctx.layout.(schema.IDStrategyResolver); ok {
+		return ir.IDStrategy(string(d.FullName()))
+	}
+	return id
 }
 
 // applyIDStrategy synthesizes a generated `id` PK column and demotes any
