@@ -74,6 +74,10 @@ type TableStructure struct {
 	// mapped and before foreign-key indexes are synthesized, so a declared index
 	// covering an FK column suppresses the redundant single-column one.
 	Indexes []*Index
+
+	// SkipPagingIndex leaves out the (parent, primary key) index a nested
+	// resource gets for paging its parent's List (see Table.SkipPagingIndex).
+	SkipPagingIndex bool
 }
 
 // ColumnStructure is the field-level generic structure a Backend reads from its
@@ -86,6 +90,62 @@ type ColumnStructure struct {
 	Skip     bool
 	OnDelete string
 	OnUpdate string
+
+	// Nullable decides NULL / NOT NULL apart from field_behavior: NullNotNull
+	// makes the column NOT NULL without REQUIRED (a server-set OUTPUT_ONLY
+	// field), NullNullable makes a REQUIRED field's column nullable. A primary
+	// key is always NOT NULL. NullFromBehavior keeps the AIP rule.
+	Nullable Nullability
+
+	// Parent names the resource-pattern variable whose id this column already
+	// stores ("custom_role" for a role_id column under
+	// "customRoles/{custom_role}/permissions/{permission}"). The column is
+	// then the parent column: no <variable>_id column is synthesized for it.
+	Parent string
+
+	// NoConstraint keeps a google.api.resource_reference from becoming a
+	// foreign key: the column is stored as a plain value, with no relation,
+	// constraint or index of its own, and the reference is recorded in
+	// Table.SoftReferences.
+	NoConstraint bool
+}
+
+// Nullability is a column's NULL / NOT NULL decision when it is not left to
+// field_behavior.
+type Nullability int
+
+const (
+	// NullFromBehavior: NOT NULL exactly when the field is REQUIRED or
+	// IDENTIFIER (the AIP rule, and the default).
+	NullFromBehavior Nullability = iota
+	// NullNotNull: NOT NULL whatever the field behavior.
+	NullNotNull
+	// NullNullable: nullable whatever the field behavior, except a primary key.
+	NullNullable
+)
+
+// EnumStructure is the enum-level structure an [EnumStructureReader] reads
+// from its own enum option.
+type EnumStructure struct {
+	// Text stores the enum's columns as plain text holding each value's
+	// stored string (EnumValueStructure.Stored), with no database enum type.
+	Text bool
+}
+
+// EnumValueStructure is the value-level structure an [EnumStructureReader]
+// reads from its own enum value option.
+type EnumValueStructure struct {
+	// Stored is the string a text-stored enum keeps for this value ("" keeps
+	// the value name without the enum's prefix, as a native enum stores it).
+	Stored string
+}
+
+// OneofStructure is the oneof-level structure a [OneofStructureReader] reads
+// from its own oneof option.
+type OneofStructure struct {
+	// NoDiscriminator keeps the oneof's members as their own nullable columns
+	// and adds no <oneof>_case column or enum for it.
+	NoDiscriminator bool
 }
 
 // Backend is what a generator supplies so protokit can build the IR from the

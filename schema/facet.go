@@ -137,6 +137,21 @@ type StructureReader interface {
 	ReadColumn(protoreflect.FieldDescriptor) ColumnStructure
 }
 
+// EnumStructureReader is optionally implemented by a StructureReader whose
+// vocabulary also says how an enum is stored. Optional, so a StructureReader
+// written before it keeps compiling and every enum stays a native enum.
+type EnumStructureReader interface {
+	ReadEnum(protoreflect.EnumDescriptor) EnumStructure
+	ReadEnumValue(protoreflect.EnumValueDescriptor) EnumValueStructure
+}
+
+// OneofStructureReader is optionally implemented by a StructureReader whose
+// vocabulary also says how a oneof is stored. Optional: without one, every real
+// oneof gets its <oneof>_case discriminator, as before.
+type OneofStructureReader interface {
+	ReadOneof(protoreflect.OneofDescriptor) OneofStructure
+}
+
 // DeprecatedStructure marks a StructureReader whose structural options are
 // superseded by a newer vocabulary — the compatibility path a generator ships so
 // protos written against its old options keep generating while their authors

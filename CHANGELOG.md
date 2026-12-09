@@ -7,6 +7,46 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.4.6] — 2026-12-09
+
+### Added
+
+- **Structure a model with a fixed database needs.** A `StructureReader` can
+  now describe an existing schema in AIP terms without changing it. Each is
+  opt-in; unset, none of them changes the build.
+  - `ColumnStructure.Nullable` (`NullNotNull`, `NullNullable`) decides NULL
+    apart from `field_behavior`, so a server-set field is NOT NULL without
+    being REQUIRED (AIP-203).
+  - `ColumnStructure.Parent` names the pattern variable an existing column
+    stores, so `customRoles/{custom_role}/grants/{grant}` uses `role_id`
+    instead of adding `custom_role_id`. `Table.ParentColumns` lists each
+    parent's column, and the paging index and its consumers use it.
+  - `TableStructure.SkipPagingIndex` leaves out the `(parent, primary key)`
+    paging index (`Table.SkipPagingIndex`).
+  - `ColumnStructure.NoConstraint` keeps a `resource_reference` from becoming a
+    foreign key: no relation, constraint or index. `Table.SoftReferences`
+    records it, resolved to its target.
+  - `schema.EnumStructureReader` (optional) stores an enum as text:
+    `Enum.Text`, with each value's stored string in `EnumValue.MapName`. A
+    required column defaults to the first stored string.
+  - `schema.OneofStructureReader` (optional) stores a oneof as its member
+    columns only, with no `<oneof>_case` column or enum.
+- `EnumValue.Number` (the proto value number) and `Index.AutoNamed` (set when
+  the name was generated rather than declared).
+
+### Fixed
+
+- **Self-relations are named.** A `resource_reference` to its own resource got
+  an unnamed relation, which Prisma rejects as ambiguous. It is now named on
+  both sides, as a model pair with two relations already was. Only
+  self-relations change.
+- **A declared index may name a field.** `TableStructure.Indexes` columns were
+  matched to column names only, so naming the field of a renamed column left an
+  index on an unknown column. A name that is no column but is a field now means
+  that field's column.
+- The model docs (`docs.WriteModelDetail`) show a text-stored enum's column as
+  its storage type and list its stored strings.
+
 ## [1.4.5] — 2026-12-09
 
 ### Added

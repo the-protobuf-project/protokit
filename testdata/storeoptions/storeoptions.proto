@@ -1,0 +1,124 @@
+syntax = "proto3";
+
+package storeoptions.v1;
+
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.com/test/gen;storeoptionsv1";
+
+// Shelf refers to itself.
+message Shelf {
+  option (google.api.resource) = {
+    type: "storeoptions.v1/Shelf"
+    pattern: "shelves/{shelf}"
+    singular: "shelf"
+    plural: "shelves"
+  };
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The shelf this one is part of.
+  string parent_shelf = 2 [(google.api.resource_reference) = {type: "storeoptions.v1/Shelf"}];
+}
+
+// Author is named without a foreign key.
+message Author {
+  option (google.api.resource) = {
+    type: "storeoptions.v1/Author"
+    pattern: "authors/{author}"
+    singular: "author"
+    plural: "authors"
+  };
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}
+
+// Book carries every structure the test reader supplies.
+message Book {
+  option (google.api.resource) = {
+    type: "storeoptions.v1/Book"
+    pattern: "shelves/{shelf}/books/{book}"
+    singular: "book"
+    plural: "books"
+  };
+
+  // Status is stored as text.
+  enum Status {
+    // Not set.
+    STATUS_UNSPECIFIED = 0;
+    // Draft.
+    STATUS_DRAFT = 1;
+    // Archived.
+    STATUS_ARCHIVED = 2;
+  }
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The parent shelf, in rack_id.
+  string rack = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {type: "storeoptions.v1/Shelf"}
+  ];
+
+  // OPTIONAL, NOT NULL.
+  Status status = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // REQUIRED, nullable.
+  string subtitle = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // A reference with no foreign key.
+  string author = 5 [(google.api.resource_reference) = {type: "storeoptions.v1/Author"}];
+
+  // The ISBN, in column isbn.
+  string isbn_code = 6;
+
+  // No discriminator.
+  oneof availability {
+    // An absolute time.
+    google.protobuf.Timestamp publish_time = 7;
+    // A delay.
+    google.protobuf.Duration embargo = 8;
+  }
+}
+
+// Rack exercises explicit nullability on the AIP system fields and a
+// repeated reference with no foreign key.
+message Rack {
+  option (google.api.resource) = {
+    type: "storeoptions.v1/Rack"
+    pattern: "racks/{rack}"
+    singular: "rack"
+    plural: "racks"
+  };
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Nullable despite the create_time convention.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // NOT NULL despite the delete_time convention.
+  google.protobuf.Timestamp delete_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Authors, with no join table.
+  repeated string authors = 4 [(google.api.resource_reference) = {type: "storeoptions.v1/Author"}];
+}
+
+// Note has no paging index.
+message Note {
+  option (google.api.resource) = {
+    type: "storeoptions.v1/Note"
+    pattern: "shelves/{shelf}/notes/{note}"
+    singular: "note"
+    plural: "notes"
+  };
+
+  // The resource name.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+}

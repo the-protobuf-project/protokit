@@ -139,6 +139,11 @@ func (ctx *buildCtx) tableOf(d protoreflect.MessageDescriptor) schema.TableStruc
 		if len(ts.Indexes) == 0 && len(r.Indexes) > 0 {
 			ts.Indexes, ownIndexes = r.Indexes, sr.key
 		}
+		// One-way, as skip is: a reader may leave the paging index out, never
+		// put back one another reader left out.
+		if r.SkipPagingIndex {
+			ts.SkipPagingIndex = true
+		}
 	}
 
 	if ctx.tblCache == nil {
@@ -177,6 +182,15 @@ func (ctx *buildCtx) columnOf(d protoreflect.FieldDescriptor) schema.ColumnStruc
 		if cs.OnUpdate == "" {
 			cs.OnUpdate = r.OnUpdate
 		}
+		if cs.Nullable == schema.NullFromBehavior {
+			cs.Nullable = r.Nullable
+		}
+		if cs.Parent == "" {
+			cs.Parent = r.Parent
+		}
+		if r.NoConstraint {
+			cs.NoConstraint = true
+		}
 	}
 
 	if ctx.colCache == nil {
@@ -184,6 +198,43 @@ func (ctx *buildCtx) columnOf(d protoreflect.FieldDescriptor) schema.ColumnStruc
 	}
 	ctx.colCache[id] = cs
 	return cs
+}
+
+// enumStructureOf resolves one enum's structure from the StructureReaders that
+// also implement schema.EnumStructureReader; the first to store it as text wins.
+func (ctx *buildCtx) enumStructureOf(d protoreflect.EnumDescriptor) schema.EnumStructure {
+	var es schema.EnumStructure
+	for _, sr := range ctx.structs {
+		if r, ok := sr.reader.(schema.EnumStructureReader); ok && r.ReadEnum(d).Text {
+			es.Text = true
+		}
+	}
+	return es
+}
+
+// enumValueStructureOf resolves one enum value's structure: the first
+// non-empty stored string in sorted Key order.
+func (ctx *buildCtx) enumValueStructureOf(d protoreflect.EnumValueDescriptor) schema.EnumValueStructure {
+	for _, sr := range ctx.structs {
+		if r, ok := sr.reader.(schema.EnumStructureReader); ok {
+			if vs := r.ReadEnumValue(d); vs.Stored != "" {
+				return vs
+			}
+		}
+	}
+	return schema.EnumValueStructure{}
+}
+
+// oneofStructureOf resolves one oneof's structure from the StructureReaders
+// that also implement schema.OneofStructureReader.
+func (ctx *buildCtx) oneofStructureOf(d protoreflect.OneofDescriptor) schema.OneofStructure {
+	var os schema.OneofStructure
+	for _, sr := range ctx.structs {
+		if r, ok := sr.reader.(schema.OneofStructureReader); ok && r.ReadOneof(d).NoDiscriminator {
+			os.NoDiscriminator = true
+		}
+	}
+	return os
 }
 
 // saw records what one reader had to say about one option on one node, raising

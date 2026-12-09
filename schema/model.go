@@ -97,6 +97,15 @@ type Table struct {
 	// hierarchical key, not just the leaf id.
 	Parents []string
 
+	// ParentColumns holds, for each entry of Parents, the column storing that
+	// parent's id: "<variable>_id" unless a StructureReader named an existing
+	// column for it (ColumnStructure.Parent). Same length as Parents.
+	ParentColumns []string
+
+	// SkipPagingIndex leaves out the (parent, primary key) paging index, from
+	// TableStructure.SkipPagingIndex.
+	SkipPagingIndex bool
+
 	// Join is set on a synthesized many-to-many join table (a repeated
 	// google.api.resource_reference whose target is generated in the same
 	// run): which field of which table it stores, and the columns that hold
@@ -138,6 +147,16 @@ type Table struct {
 	// the reason in ForeignKey.Unresolved. Informational: nothing is rendered
 	// from it.
 	UnresolvedForeignKeys []*ForeignKey
+
+	// SoftReferences records each google.api.resource_reference a
+	// StructureReader kept from becoming a foreign key
+	// (ColumnStructure.NoConstraint): Column, ReferencedType and
+	// ReferencedModel are set, and ReferencedSchema, ReferencedTable and
+	// ReferencedColumn once the target resolves in this Database. Its column
+	// is a plain value with no FKModel; nothing renders a constraint, relation
+	// or index from it. A target that knows references (a typed reference in a
+	// repository) reads them here.
+	SoftReferences []*ForeignKey
 }
 
 // Column maps one proto field to one database column.
@@ -253,6 +272,11 @@ type Index struct {
 	Name    string   // explicit name; auto-generated when empty
 	Columns []string // snake_case column names in declaration order
 	Unique  bool
+
+	// AutoNamed is true when Name was generated (idx_<table>_<cols>) rather
+	// than declared, so a target with its own default names can tell a name it
+	// must keep from one it may replace.
+	AutoNamed bool
 }
 
 // ForeignKey describes a column-level FK constraint inferred from

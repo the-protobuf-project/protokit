@@ -92,6 +92,16 @@ func resolveDatabase(db *schema.Database, dbs []*schema.Database, idx map[*schem
 				links = append(links, link{fk: fk, hm: hm, childModel: t.ModelName})
 			}
 			t.ForeignKeys = resolved
+			// A reference kept from being a foreign key resolves only to name
+			// its target; it never becomes a relation.
+			for _, fk := range t.SoftReferences {
+				if ref, _, ok := idx[db].lookup(fk); ok {
+					fk.ReferencedModel = ref.table.ModelName
+					fk.ReferencedSchema = ref.schema.Name
+					fk.ReferencedTable = ref.table.Name
+					fk.ReferencedColumn, _ = referencedColumn(fk, ref.table, false)
+				}
+			}
 		}
 	}
 
@@ -104,8 +114,10 @@ func resolveDatabase(db *schema.Database, dbs []*schema.Database, idx map[*schem
 	for _, l := range links {
 		pairCount[modelPairKey(l.childModel, l.fk.ReferencedModel)]++
 	}
+	// A self-relation is named too: its two sides sit on one model, and Prisma
+	// rejects them unnamed as ambiguous.
 	for _, l := range links {
-		if pairCount[modelPairKey(l.childModel, l.fk.ReferencedModel)] < 2 {
+		if pairCount[modelPairKey(l.childModel, l.fk.ReferencedModel)] < 2 && l.childModel != l.fk.ReferencedModel {
 			continue
 		}
 		name := l.childModel + naming.PascalGo(naming.StripIDSuffix(l.fk.Column))

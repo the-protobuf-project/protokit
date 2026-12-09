@@ -29,13 +29,20 @@ import (
 //
 // Runs in finalizeIndexes before indexForeignKeys and nameIndexes, so the
 // index is named like any other (idx_<table>_<parent>_<pk>).
+//
+// A table whose StructureReader set SkipPagingIndex gets none: its schema is
+// fixed elsewhere and has no such index. Its parent column is then indexed by
+// indexForeignKeys like any other foreign key.
 func indexParentPaging(db *schema.Database) {
 	for _, s := range db.Schemas {
 		for _, t := range s.Tables {
-			if len(t.Parents) == 0 || t.PKColumn == "" {
+			if len(t.Parents) == 0 || t.PKColumn == "" || t.SkipPagingIndex {
 				continue
 			}
 			parent := t.Parents[len(t.Parents)-1] + "_id"
+			if len(t.ParentColumns) == len(t.Parents) {
+				parent = t.ParentColumns[len(t.ParentColumns)-1]
+			}
 			if !hasColumn(t, parent) || parent == t.PKColumn {
 				continue
 			}

@@ -57,6 +57,7 @@ func nameIndexes(db *schema.Database) {
 			for _, idx := range t.Indexes {
 				if idx.Name == "" {
 					idx.Name = "idx_" + t.Name + "_" + strings.Join(idx.Columns, "_")
+					idx.AutoNamed = true
 				}
 			}
 		}
