@@ -7,6 +7,33 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.4.5] — 2026-12-09
+
+### Added
+
+- **The runtimes' record backends as datasource providers.** `ParseProvider`
+  accepted only `postgres`, `mongodb` and `evm`, so a resource kept in SQLite
+  or a Tauri store had to claim Postgres. It now also accepts `mysql`
+  (`mariadb`), `sqlite` (`sqlite3`), `d1`, `redis` and `tauri_store`
+  (`tauri-store`), the backends runtime-rs's `tpp-database` and runtime-go's
+  `database` provide. The IR still infers canonical PostgreSQL types for them;
+  each generator refuses a provider it cannot render. `Provider.Relational`
+  reports which are SQL databases, and only those colocate constraints across
+  databases.
+- **`schema.IDNone`: no surrogate key, whatever the datasource.** A relational
+  datasource synthesizes a ULID `id` unless the backend names a strategy, and
+  there was none for "keep the AIP identifier as the primary key". `IDNone`
+  is that strategy, for a resource only ever addressed by its resource name.
+  The defaults are unchanged.
+- **`schema.IDStrategyResolver`: a layout's key policy.** An optional
+  interface a `LayoutResolver` implements to name a message's strategy from
+  its config (for example `IDNone` for resources keyed by name). It applies
+  only where every `StructureReader` left the strategy unspecified, so an
+  annotation still wins over the config, which wins over the datasource's
+  default. A layout without it changes nothing.
+
+## [1.4.4] — 2026-12-05
+
 ### Fixed
 
 - **Release assets publish again** (#23). `release-module.yaml` ended in
@@ -434,7 +461,9 @@ break for any proto carrying `(protokit.v1.*)` options.
 
 - Initial release.
 
-[Unreleased]: https://github.com/the-protobuf-project/protokit/compare/v1.4.3...HEAD
+[Unreleased]: https://github.com/the-protobuf-project/protokit/compare/v1.4.5...HEAD
+[1.4.5]: https://github.com/the-protobuf-project/protokit/compare/v1.4.4...v1.4.5
+[1.4.4]: https://github.com/the-protobuf-project/protokit/compare/v1.4.3...v1.4.4
 [1.4.3]: https://github.com/the-protobuf-project/protokit/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/the-protobuf-project/protokit/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/the-protobuf-project/protokit/compare/v1.3.8...v1.4.1

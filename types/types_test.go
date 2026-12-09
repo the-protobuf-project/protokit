@@ -53,7 +53,29 @@ func TestParseProvider(t *testing.T) {
 			t.Errorf("ParseProvider(%q) = (%v, %v), want EVM", s, p, err)
 		}
 	}
-	if _, err := ParseProvider("mysql"); err == nil {
-		t.Error("ParseProvider(mysql): want error, got nil")
+	for in, want := range map[string]Provider{
+		"mysql": MySQL, "mariadb": MySQL,
+		"sqlite": SQLite, "sqlite3": SQLite,
+		"d1":          D1,
+		"redis":       Redis,
+		"tauri_store": TauriStore, "tauri-store": TauriStore,
+	} {
+		if p, err := ParseProvider(in); err != nil || p != want {
+			t.Errorf("ParseProvider(%q) = (%v, %v), want %v", in, p, err, want)
+		}
+	}
+	if _, err := ParseProvider("oracle"); err == nil {
+		t.Error("ParseProvider(oracle): want error, got nil")
+	}
+}
+
+func TestProviderRelational(t *testing.T) {
+	for p, want := range map[Provider]bool{
+		Postgres: true, MySQL: true, SQLite: true, D1: true,
+		MongoDB: false, Redis: false, TauriStore: false, EVM: false,
+	} {
+		if got := p.Relational(); got != want {
+			t.Errorf("%s.Relational() = %v, want %v", p, got, want)
+		}
 	}
 }

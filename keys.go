@@ -48,7 +48,8 @@ func applyAIPSystemFields(t *schema.Table) {
 // name becomes a UNIQUE lookup key, a generated id is the storage PK — the
 // production pattern), while an EVM datasource keeps the AIP IDENTIFIER as the
 // key, so the contract and the evm driver address a record by its resource name
-// with no surrogate to reconcile.
+// with no surrogate to reconcile. IDNone keeps the IDENTIFIER as the key on
+// any datasource.
 func idStrategyOf(id schema.IDStrategy, provider types.Provider) schema.IDStrategy {
 	if id != schema.IDUnspecified {
 		return id
@@ -63,8 +64,9 @@ func idStrategyOf(id schema.IDStrategy, provider types.Provider) schema.IDStrate
 // IDENTIFIER-derived primary key to a UNIQUE constraint. If the message already
 // declares an `id` column, that one is promoted to the PK instead of
 // synthesizing a duplicate (server-assigned ids carry no client-side default).
+// IDUnspecified and IDNone leave the table as mapped.
 func applyIDStrategy(t *schema.Table, st schema.IDStrategy) {
-	if st == schema.IDUnspecified {
+	if st == schema.IDUnspecified || st == schema.IDNone {
 		return
 	}
 	for _, c := range t.Columns {

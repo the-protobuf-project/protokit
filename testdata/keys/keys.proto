@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package keys.v1;
+
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+// Snapshot is looked up only by its name: the layout keys it by name.
+message Snapshot {
+  option (google.api.resource) = {
+    type: "keys.v1/Snapshot"
+    pattern: "snapshots/{snapshot}"
+  };
+
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+  bytes body = 2;
+}
+
+// Note takes the datasource's default key.
+message Note {
+  option (google.api.resource) = {
+    type: "keys.v1/Note"
+    pattern: "notes/{note}"
+  };
+
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+  string text = 2;
+}
+
+// Draft names its own strategy (through the reader), which wins.
+message Draft {
+  option (google.api.resource) = {
+    type: "keys.v1/Draft"
+    pattern: "drafts/{draft}"
+  };
+
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+  string text = 2;
+}

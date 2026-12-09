@@ -65,7 +65,7 @@ type IRTarget interface {
 type Database struct {
 	Name     string    // e.g. "bookstore_db"
 	URL      string    // connection URL; the backend reads it from its datasource option
-	Provider string    // "postgres" (default), "mongodb", "evm", …; from the backend's datasource option
+	Provider string    // "postgres" (default), "sqlite", "mongodb", "tauri_store", "evm", …; from the backend's datasource option
 	Schemas  []*Schema // grouped by datasource.schema or resource.type prefix
 
 	// PluginVersion and ProtocVersion fill the generated-file banner. Set by
